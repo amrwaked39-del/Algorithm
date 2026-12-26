@@ -1,0 +1,72 @@
+import time
+
+
+def study_planner_dp(topics, max_hours):
+    n = len(topics)
+    dp = [[0] * (max_hours + 1) for _ in range(n + 1)]
+
+    for i in range(1, n + 1):
+        name, hours, marks = topics[i - 1]
+        for h in range(max_hours + 1):
+            dp[i][h] = dp[i - 1][h]
+            if hours <= h:
+                dp[i][h] = max(dp[i][h], marks + dp[i - 1][h - hours])
+
+    selected = []
+    h = max_hours
+    for i in range(n, 0, -1):
+        if dp[i][h] != dp[i - 1][h]:
+            name, hours, marks = topics[i - 1]
+            selected.append(name)
+            h -= hours
+
+    selected.reverse()
+    return dp[n][max_hours], selected
+
+
+def study_planner_greedy(topics, max_hours):
+    sorted_topics = sorted(topics, key=lambda x: x[2] / x[1], reverse=True)
+    total_marks = 0
+    remaining = max_hours
+    selected = []
+
+    for name, hours, marks in sorted_topics:
+        if hours <= remaining:
+            selected.append(name)
+            total_marks += marks
+            remaining -= hours
+
+    return total_marks, selected
+
+
+def compare_methods(topics, max_hours, title):
+    start = time.perf_counter()
+    dp_marks, dp_selected = study_planner_dp(topics, max_hours)
+    dp_time = (time.perf_counter() - start) * 1_000_000
+
+    start = time.perf_counter()
+    gr_marks, gr_selected = study_planner_greedy(topics, max_hours)
+    gr_time = (time.perf_counter() - start) * 1_000_000
+
+    print(f"=== {title} | Max Hours: {max_hours} ===")
+    print(f"DP     -> Marks: {dp_marks}, Topics: {dp_selected}, Time: {dp_time:.2f} us")
+    print(f"Greedy -> Marks: {gr_marks}, Topics: {gr_selected}, Time: {gr_time:.2f} us")
+    print()
+
+
+if __name__ == "__main__":
+    sample_topics = [
+        ("Arrays", 2, 10),
+        ("Recursion", 3, 14),
+        ("Graphs", 4, 20),
+        ("DP", 5, 25),
+        ("Sorting", 1, 6),
+    ]
+
+    compare_methods(sample_topics, 7, "Midterm Study Plan")
+    compare_methods([("A", 2, 3), ("B", 3, 4), ("C", 4, 5)], 5, "Slide Example")
+
+    hours_limit = int(input("Enter available study hours: "))
+    best_marks, best_topics = study_planner_dp(sample_topics, hours_limit)
+    print(f"Maximum marks: {best_marks}")
+    print(f"Selected topics: {best_topics}")
